@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Projects · Lingoforge{% endblock %}
+{% block breadcrumb %}<span class="crumb-current">projects</span>{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div class="page-head-text">
+    <h1 class="page-title">Projects<span class="cursor" aria-hidden="true">▌</span></h1>
+    <p class="page-sub">{{ g.user['org_name'] }}<span class="rule" aria-hidden="true">│</span>{{ projects | length }} catalogues</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-primary" href="{{ url_for('projects.create') }}">New project</a>
+  </div>
+</header>
+
+<form class="search-bar" method="get" action="{{ url_for('projects.index') }}" role="search">
+  <label for="q">Filter projects</label>
+  <div class="search-row">
+    <input id="q" name="q" type="search" value="{{ search }}" placeholder="name or slug" autocomplete="off">
+    <button type="submit" class="btn">Filter</button>
+    {% if search %}<a class="btn btn-quiet" href="{{ url_for('projects.index') }}">Clear</a>{% endif %}
+  </div>
+</form>
+
+<section class="panel">
+  {% if projects %}
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">project</th>
+          <th scope="col">description</th>
+          <th scope="col">languages</th>
+          <th scope="col" class="num">strings</th>
+          <th scope="col" class="meter-col">coverage</th>
+          <th scope="col" class="num">approved</th>
+          <th scope="col">actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for summary in projects %}
+        <tr>
+          <td data-label="project">
+            <a href="{{ url_for('projects.detail', project_id=summary.project['id']) }}">{{ summary.project['name'] }}</a>
+            <span class="dim mono">{{ summary.project['slug'] }}</span>
+          </td>
+          <td data-label="description" class="cell-text">{{ summary.project['description'] or '—' }}</td>
+          <td data-label="languages">{{ summary.targets | map(attribute='name') | join(', ') or '—' }}</td>
+          <td class="num" data-label="strings">{{ summary.strings }}</td>
+          <td class="meter-col" data-label="coverage">
+            {{ ui.meter(summary.percent, summary.project['name'] ~ ' coverage') }}
+            <span class="meter-value">{{ summary.percent }}%</span>
+          </td>
+          <td class="num" data-label="approved">{{ summary.approved }}</td>
+          <td class="row-actions" data-label="actions">
+            <a class="btn btn-sm" href="{{ url_for('projects.strings', project_id=summary.project['id']) }}">strings</a>
+            {% if summary.targets %}
+            <a class="btn btn-sm" href="{{ url_for('projects.translate', project_id=summary.project['id'], code=summary.targets[0].code) }}">translate</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% elif search %}
+    <p class="empty">No project matches “{{ search }}”. <a class="btn btn-sm" href="{{ url_for('projects.index') }}">Clear filter</a></p>
+  {% else %}
+    {{ ui.empty_state('No projects yet. Create one to start a catalogue.', url_for('projects.create'), 'New project') }}
+  {% endif %}
+</section>
+{% endblock %}

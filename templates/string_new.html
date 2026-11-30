@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}New string · {{ project['name'] }} · Lingoforge{% endblock %}
+{% block breadcrumb %}
+  <a href="{{ url_for('projects.index') }}">projects</a><span class="rule" aria-hidden="true">/</span>
+  <a href="{{ url_for('projects.detail', project_id=project['id']) }}">{{ project['slug'] }}</a><span class="rule" aria-hidden="true">/</span>
+  <a href="{{ url_for('projects.strings', project_id=project['id']) }}">strings</a><span class="rule" aria-hidden="true">/</span>
+  <span class="crumb-current">new</span>
+{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div class="page-head-text">
+    <h1 class="page-title">New source string<span class="cursor" aria-hidden="true">▌</span></h1>
+    <p class="page-sub">{{ project['name'] }}<span class="rule" aria-hidden="true">│</span>source language {{ project['source_locale'] }}</p>
+  </div>
+</header>
+
+<form method="post" action="{{ url_for('projects.string_new', project_id=project['id']) }}" class="form form-panel">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="field">
+    <label for="msgid">Message id</label>
+    <input id="msgid" name="msgid" type="text" value="{{ values.msgid }}" maxlength="120" required autofocus
+           autocapitalize="none" spellcheck="false" placeholder="action.save"
+           {% if errors.get('msgid') %}aria-invalid="true"{% endif %}>
+    {{ ui.field_error(errors, 'msgid') }}
+    <p class="help">Unique inside this project. Letters, digits, dots, dashes and underscores — for example <code class="mono">action.save</code>.</p>
+  </div>
+
+  <div class="field">
+    <label for="source_text">Source text</label>
+    <textarea id="source_text" name="source_text" rows="3" required maxlength="2000"
+              {% if errors.get('source_text') %}aria-invalid="true"{% endif %}>{{ values.source_text }}</textarea>
+    {{ ui.field_error(errors, 'source_text') }}
+    <p class="help">What translators start from. Keep placeholders such as <code class="mono">{done}</code> intact.</p>
+  </div>
+
+  <div class="field">
+    <label for="context">Context</label>
+    <input id="context" name="context" type="text" value="{{ values.context }}" maxlength="200"
+           {% if errors.get('context') %}aria-invalid="true"{% endif %}>
+    {{ ui.field_error(errors, 'context') }}
+    <p class="help">Where the string appears: navigation, empty state, toast…</p>
+  </div>
+
+  <div class="field">
+    <label for="developer_comment">Developer note</label>
+    <textarea id="developer_comment" name="developer_comment" rows="2" maxlength="500"
+              {% if errors.get('developer_comment') %}aria-invalid="true"{% endif %}>{{ values.developer_comment }}</textarea>
+    {{ ui.field_error(errors, 'developer_comment') }}
+    <p class="help">Exported as a <code class="mono">#.</code> comment next to the entry.</p>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">Add string</button>
+    <a class="btn btn-quiet" href="{{ url_for('projects.strings', project_id=project['id']) }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

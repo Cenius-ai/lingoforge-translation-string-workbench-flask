@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Lingoforge Translation String Workbench{% endblock %}
+{% block breadcrumb %}<span class="crumb-current">sign in</span>{% endblock %}
+
+{% block content %}
+<section class="auth">
+  <div class="auth-card">
+    <h1 class="page-title">Sign in<span class="cursor" aria-hidden="true">▌</span></h1>
+    <p class="page-sub">Lingoforge Translation String Workbench — projects keyed by message id, per-locale state and progress.</p>
+    <svg class="auth-mark" viewBox="0 0 64 32" role="img" aria-label="Lingoforge mark" focusable="false">
+      <rect x="0" y="0" width="64" height="32" rx="4" fill="#13212d"></rect>
+      <path d="M12 9l7 7-7 7" fill="none" stroke="#0074ca" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+      <rect x="24" y="10" width="28" height="3.4" rx="1.7" fill="#0074ca"></rect>
+      <rect x="24" y="18.6" width="18" height="3.4" rx="1.7" fill="#f5fbff"></rect>
+    </svg>
+
+    {% if error %}<p class="flash flash-error" role="alert">{{ error }}</p>{% endif %}
+    {% if request.args.get('expired') and not error %}
+    <p class="flash" role="status">Your session expired. Sign in again to continue where you left off.</p>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('auth.login_submit') }}" id="login-form" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+
+      <div class="field">
+        <label for="email">Email or username</label>
+        <input id="email" name="email" type="text" value="{{ identity }}" autocomplete="username"
+               autocapitalize="none" spellcheck="false" required autofocus>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="input-wrap">
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+          <button type="button" class="btn btn-quiet btn-sm" id="reveal-password" aria-pressed="false">show</button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+    </form>
+
+    <aside class="demo-card" aria-label="Demo credentials">
+      <p class="demo-title">demo workspace</p>
+      <p class="demo-creds">Demo: {{ demo_email }} / cenius</p>
+      <form method="post" action="{{ url_for('auth.login_demo') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-accent btn-block">Sign in as demo</button>
+      </form>
+      <p class="meta">Seeded admin account with four projects, three target languages and mixed translation states. Reviewers can approve; translators cannot.</p>
+    </aside>
+
+    <p class="meta auth-foot">Sessions are signed HttpOnly cookies. Accounts are provisioned by a workspace admin — there is no public sign-up on this instance.</p>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/auth.js') }}" defer></script>{% endblock %}

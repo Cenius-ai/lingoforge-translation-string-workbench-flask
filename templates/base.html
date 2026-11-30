@@ -1,0 +1,97 @@
+{% import "_macros.html" as ui %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Lingoforge Translation String Workbench{% endblock %}</title>
+  <meta name="description" content="Lingoforge is a translation string workbench: projects keyed by message id, per-locale translation states, live progress and gettext .po or JSON catalogue exports.">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-left">
+    <a class="brand" href="{{ url_for('views.dashboard') }}" aria-label="Lingoforge Translation String Workbench"><span class="prompt" aria-hidden="true">$</span> lingoforge</a>
+    <span class="rule" aria-hidden="true">│</span>
+    <nav class="crumbs" aria-label="Breadcrumb">{% block breadcrumb %}{% endblock %}</nav>
+  </div>
+  <div class="topbar-right">
+    <button type="button" class="cmdk-trigger" id="cmdk-open" aria-haspopup="dialog" aria-controls="cmdk">
+      <span class="cmdk-label">jump to</span> <kbd>⌘</kbd><kbd>K</kbd>
+    </button>
+    {% if g.user %}
+      <span class="user-chip" title="{{ g.user['email'] }}"><span class="live-dot" aria-hidden="true"></span>{{ g.user['username'] }}<span class="role">{{ g.user['role'] }}</span></span>
+      <form method="post" action="{{ url_for('auth.logout') }}" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-quiet btn-sm">Sign out</button>
+      </form>
+    {% endif %}
+  </div>
+</header>
+
+{% if g.user %}
+<nav class="cmdline" aria-label="Primary">
+  <span class="cmdline-prompt" aria-hidden="true">&gt;</span>
+  <a href="{{ url_for('views.dashboard') }}" {% if request.endpoint == 'views.dashboard' %}aria-current="page"{% endif %}>workbench</a>
+  <a href="{{ url_for('projects.index') }}" {% if request.endpoint in ('projects.index', 'projects.detail', 'projects.strings', 'projects.string_detail', 'projects.translate') %}aria-current="page"{% endif %}>projects</a>
+  <a href="{{ url_for('projects.create') }}" {% if request.endpoint == 'projects.create' %}aria-current="page"{% endif %}>new-project</a>
+  <span class="cmdline-hint" aria-hidden="true">─ monospace first · keyboard first</span>
+</nav>
+{% endif %}
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flashes" role="status">
+    {% for category, message in messages %}
+      <p class="flash flash-{{ category }}">{{ message }}</p>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<main id="main" class="canvas">
+{% block content %}{% endblock %}
+</main>
+
+<footer class="foot">
+  <span>Lingoforge Translation String Workbench · {{ current_year() }}</span>
+  <span class="dim">flask · sqlite · jinja · no build step</span>
+</footer>
+
+<div class="palette" id="cmdk" role="dialog" aria-modal="true" aria-labelledby="cmdk-title" hidden>
+  <div class="palette-panel">
+    <h2 class="visually-hidden" id="cmdk-title">Jump to a screen</h2>
+    <div class="palette-input">
+      <span class="prompt" aria-hidden="true">&gt;</span>
+      <input id="cmdk-filter" type="search" placeholder="filter: project, workbench, export…" autocomplete="off" aria-label="Filter destinations" aria-controls="cmdk-list">
+      <button type="button" class="btn btn-quiet btn-sm" id="cmdk-close">esc</button>
+    </div>
+    <ul class="palette-list" id="cmdk-list">
+      {% if g.user %}
+      <li><a href="{{ url_for('views.dashboard') }}" data-label="workbench dashboard home activity">Workbench<span class="dim"> — totals, language progress, activity</span></a></li>
+      <li><a href="{{ url_for('projects.index') }}" data-label="projects list catalogue">Projects<span class="dim"> — every catalogue in this workspace</span></a></li>
+      <li><a href="{{ url_for('projects.create') }}" data-label="new project create catalogue">New project<span class="dim"> — name it, pick source and target languages</span></a></li>
+      {% for project in palette_projects %}
+        <li><a href="{{ url_for('projects.detail', project_id=project['id']) }}" data-label="{{ project['name'] }} {{ project['slug'] }} project catalogue">{{ project['name'] }}<span class="dim"> — {{ project['slug'] }}</span></a></li>
+        <li><a href="{{ url_for('projects.strings', project_id=project['id']) }}" data-label="{{ project['name'] }} source strings list">{{ project['name'] }} · source strings</a></li>
+        {% for locale in palette_locales.get(project['id'], []) %}
+        <li><a href="{{ url_for('projects.translate', project_id=project['id'], code=locale['code']) }}" data-label="{{ project['name'] }} translate {{ locale['name'] }} {{ locale['code'] }} workbench">{{ project['name'] }} · {{ locale['name'] }} workbench</a></li>
+        <li><a href="{{ url_for('exports.export_po', project_id=project['id'], code=locale['code']) }}" data-label="{{ project['name'] }} export po {{ locale['name'] }} {{ locale['code'] }}">{{ project['name'] }} · export {{ locale['code'] }}.po</a></li>
+        {% endfor %}
+      {% endfor %}
+      {% else %}
+      <li><a href="{{ url_for('auth.login') }}" data-label="sign in login">Sign in</a></li>
+      {% endif %}
+      <li class="palette-empty" id="cmdk-empty" hidden>No destination matches that filter.</li>
+    </ul>
+    <p class="palette-foot"><kbd>↑</kbd><kbd>↓</kbd> move<span class="rule" aria-hidden="true">│</span><kbd>↵</kbd> open<span class="rule" aria-hidden="true">│</span><kbd>esc</kbd> close</p>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Translate · {{ locale['name'] }} · {{ project['name'] }} · Lingoforge{% endblock %}
+{% block breadcrumb %}
+  <a href="{{ url_for('projects.index') }}">projects</a><span class="rule" aria-hidden="true">/</span>
+  <a href="{{ url_for('projects.detail', project_id=project['id']) }}">{{ project['slug'] }}</a><span class="rule" aria-hidden="true">/</span>
+  <span class="crumb-current">translate/{{ locale['code'] }}</span>
+{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div class="page-head-text">
+    <p class="kicker">{{ project['name'] }}<span class="rule" aria-hidden="true">│</span>{{ project['source_locale'] }} → {{ locale['code'] }}</p>
+    <h1 class="page-title">Workbench · {{ locale['name'] }}<span class="cursor" aria-hidden="true">▌</span></h1>
+    <p class="page-sub" id="wb-counts">{{ progress.written }} of {{ progress.total }} strings translated<span class="rule" aria-hidden="true">│</span>{{ progress.approved }} approved<span class="rule" aria-hidden="true">│</span>{{ progress.fuzzy }} need review</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn" href="{{ url_for('exports.export_po', project_id=project['id'], code=locale['code']) }}">Export .po</a>
+    <a class="btn" href="{{ url_for('exports.export_json', project_id=project['id'], code=locale['code']) }}">Export .json</a>
+    <a class="btn btn-quiet" href="{{ url_for('projects.string_new', project_id=project['id']) }}">Add string</a>
+  </div>
+</header>
+
+<section class="progress-live" aria-label="Language progress">
+  <div class="progress-meta">
+    <span class="label">progress</span>
+    <progress class="meter meter-lg" id="wb-meter" max="100" value="{{ progress.percent }}" aria-label="{{ project['name'] }} {{ locale['name'] }} progress">{{ progress.percent }}%</progress>
+    <span class="num" id="wb-percent">{{ progress.percent }}%</span>
+    <span class="dim" id="wb-detail">{{ progress.approved }} approved · {{ progress.fuzzy }} review · {{ progress.open }} open</span>
+  </div>
+  <p class="wb-toast" id="wb-toast" role="status" aria-live="polite"></p>
+</section>
+
+<nav class="filter-bar" aria-label="Filter by state">
+  {% for key, label in [('all', 'All'), ('untranslated', 'Untranslated'), ('translated', 'Translated'), ('fuzzy', 'Needs review'), ('approved', 'Approved')] %}
+  <a href="{{ url_for('projects.translate', project_id=project['id'], code=locale['code'], state=key) }}"
+     {% if state_filter == key %}aria-current="page"{% endif %}>{{ label }} <span class="count">{{ counts[key] }}</span></a>
+  {% endfor %}
+</nav>
+
+<nav class="langbar" aria-label="Other languages">
+  <span class="label" aria-hidden="true">languages</span>
+  {% for item in all_locales if not item.is_source %}
+  <a href="{{ url_for('projects.translate', project_id=project['id'], code=item.code) }}"
+     {% if item.code == locale['code'] %}aria-current="page"{% endif %}>{{ item.name }} <span class="dim">{{ item.percent }}%</span></a>
+  {% endfor %}
+</nav>
+
+{% if rows %}
+<ol class="workbench" id="workbench">
+  {% for row in rows %}
+  <li class="wb-row" data-state="{{ row.state }}">
+    <div class="wb-source">
+      <code class="msgid">{{ row.msgid }}</code>
+      <p class="wb-text">{{ row.source_text }}</p>
+      {% if row.context %}<p class="meta">ctx · {{ row.context }}</p>{% endif %}
+      {% if row.developer_comment %}<p class="meta">#. {{ row.developer_comment }}</p>{% endif %}
+    </div>
+    <form class="wb-edit" method="post"
+          action="{{ url_for('projects.save_translation_form', project_id=project['id'], code=locale['code']) }}"
+          data-endpoint="{{ url_for('api.save_translation', string_id=row.id, code=locale['code']) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="string_id" value="{{ row.id }}">
+      <label class="field-label" for="tr-{{ row.id }}">Translation · {{ locale['name'] }}</label>
+      <textarea id="tr-{{ row.id }}" name="text" rows="2" spellcheck="false" lang="{{ locale['code'] }}">{{ row.text }}</textarea>
+      <div class="wb-actions">
+        <span class="chip chip-{{ row.state }}" data-role="state">{{ STATE_LABELS[row.state] }}</span>
+        <button type="submit" class="btn btn-sm" name="state" value="translated">Save</button>
+        <button type="submit" class="btn btn-sm" name="state" value="fuzzy">Needs review</button>
+        <button type="submit" class="btn btn-sm btn-accent" name="state" value="approved"
+                {% if not can_review %}disabled title="Only reviewers can approve"{% endif %}>Approve</button>
+        <span class="wb-status" data-role="status"></span>
+      </div>
+      <p class="field-error" data-role="error" hidden></p>
+    </form>
+  </li>
+  {% endfor %}
+</ol>
+<p class="keyhint"><kbd>⌘</kbd>/<kbd>ctrl</kbd> + <kbd>↵</kbd> save<span class="rule" aria-hidden="true">│</span><kbd>⌘</kbd>/<kbd>ctrl</kbd> + <kbd>⇧</kbd> + <kbd>↵</kbd> approve<span class="rule" aria-hidden="true">│</span>saves are written to SQLite immediately</p>
+{% elif state_filter != 'all' %}
+<p class="empty">No string in this language is “{{ STATE_LABELS[state_filter] }}”.
+  <a class="btn btn-sm" href="{{ url_for('projects.translate', project_id=project['id'], code=locale['code']) }}">Show all strings</a>
+</p>
+{% else %}
+<p class="empty">This project has no source strings yet.
+  <a class="btn btn-sm btn-primary" href="{{ url_for('projects.string_new', project_id=project['id']) }}">Add source string</a>
+</p>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/workbench.js') }}" defer></script>{% endblock %}

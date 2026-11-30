@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}{{ string['msgid'] }} · {{ project['name'] }} · Lingoforge{% endblock %}
+{% block breadcrumb %}
+  <a href="{{ url_for('projects.index') }}">projects</a><span class="rule" aria-hidden="true">/</span>
+  <a href="{{ url_for('projects.detail', project_id=project['id']) }}">{{ project['slug'] }}</a><span class="rule" aria-hidden="true">/</span>
+  <a href="{{ url_for('projects.strings', project_id=project['id']) }}">strings</a><span class="rule" aria-hidden="true">/</span>
+  <span class="crumb-current">{{ string['msgid'] }}</span>
+{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div class="page-head-text">
+    <p class="kicker">string<span class="rule" aria-hidden="true">│</span>{{ project['name'] }}<span class="rule" aria-hidden="true">│</span>{{ project['source_locale'] }}</p>
+    <h1 class="page-title"><code class="mono">{{ string['msgid'] }}</code><span class="cursor" aria-hidden="true">▌</span></h1>
+    <p class="page-sub">{{ string['source_text'] }}</p>
+  </div>
+  <div class="head-actions">
+    {% for locale in translations %}
+    <a class="btn btn-sm" href="{{ url_for('projects.translate', project_id=project['id'], code=locale.code) }}">{{ locale.code }} workbench</a>
+    {% endfor %}
+  </div>
+</header>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head">
+      <h2 class="panel-title">Source</h2>
+      <span class="panel-meta">{{ project['source_locale'] }}</span>
+    </div>
+    <p class="wb-text source-block">{{ string['source_text'] }}</p>
+    <dl class="meta-list">
+      <dt>context</dt><dd>{{ string['context'] or '—' }}</dd>
+      <dt>developer note</dt><dd>{{ string['developer_comment'] or '—' }}</dd>
+      <dt>added</dt><dd><time datetime="{{ string['created_at'] }}">{{ string['created_at'] | human_time }}</time></dd>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2 class="panel-title">Translations</h2>
+      <span class="panel-meta">{{ translations | length }} languages</span>
+    </div>
+    {% if translations %}
+      {% for tr in translations %}
+      <form class="translation-row" method="post"
+            action="{{ url_for('projects.save_translation_form', project_id=project['id'], code=tr.code) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="string_id" value="{{ string['id'] }}">
+        <div class="translation-head">
+          {{ ui.chip(tr.state) }}
+          <label for="tr-{{ tr.code }}">{{ tr.name }} ({{ tr.code }})</label>
+          {% if tr.updated_at %}<span class="meta">updated {{ tr.updated_at | human_time }}</span>{% endif %}
+        </div>
+        <textarea id="tr-{{ tr.code }}" name="text" rows="2" spellcheck="false" lang="{{ tr.code }}">{{ tr.text }}</textarea>
+        <div class="row-actions">
+          <button type="submit" class="btn btn-sm" name="state" value="translated">Save</button>
+          <button type="submit" class="btn btn-sm" name="state" value="fuzzy">Needs review</button>
+          <button type="submit" class="btn btn-sm btn-accent" name="state" value="approved"
+                  {% if not can_review %}disabled title="Only reviewers can approve"{% endif %}>Approve</button>
+        </div>
+      </form>
+      {% endfor %}
+    {% else %}
+      <p class="empty">This project has no target languages yet.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

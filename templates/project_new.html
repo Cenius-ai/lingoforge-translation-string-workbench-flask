@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}New project · Lingoforge{% endblock %}
+{% block breadcrumb %}
+  <a href="{{ url_for('projects.index') }}">projects</a><span class="rule" aria-hidden="true">/</span><span class="crumb-current">new</span>
+{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div class="page-head-text">
+    <h1 class="page-title">New project<span class="cursor" aria-hidden="true">▌</span></h1>
+    <p class="page-sub">A project is a catalogue: one source language, its strings keyed by message id, and the languages you translate into.</p>
+  </div>
+</header>
+
+<form method="post" action="{{ url_for('projects.create') }}" class="form form-panel">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="field">
+    <label for="name">Project name</label>
+    <input id="name" name="name" type="text" value="{{ values.name }}" maxlength="80" required autofocus
+           {% if errors.get('name') %}aria-invalid="true" aria-describedby="name-error"{% endif %}>
+    {{ ui.field_error(errors, 'name') }}
+    <p class="help">Shown in the workbench and in exported catalogue headers.</p>
+  </div>
+
+  <div class="field">
+    <label for="slug">Slug</label>
+    <input id="slug" name="slug" type="text" value="{{ values.slug }}" maxlength="60" placeholder="derived from the name if left blank"
+           autocapitalize="none" spellcheck="false"
+           {% if errors.get('slug') %}aria-invalid="true"{% endif %}>
+    {{ ui.field_error(errors, 'slug') }}
+    <p class="help">Lowercase letters, digits and single dashes. Used in export file names.</p>
+  </div>
+
+  <div class="field">
+    <label for="description">Description</label>
+    <textarea id="description" name="description" rows="2" maxlength="400"
+              {% if errors.get('description') %}aria-invalid="true"{% endif %}>{{ values.description }}</textarea>
+    {{ ui.field_error(errors, 'description') }}
+  </div>
+
+  <div class="field">
+    <label for="source_locale">Source language</label>
+    <select id="source_locale" name="source_locale">
+      {% for code, name in locale_names.items() %}
+      <option value="{{ code }}" {% if values.source_locale == code %}selected{% endif %}>{{ name }} ({{ code }})</option>
+      {% endfor %}
+    </select>
+    {{ ui.field_error(errors, 'source_locale') }}
+  </div>
+
+  <fieldset class="field">
+    <legend>Target languages</legend>
+    <p class="help">Pick at least one. Each target gets its own workbench, progress meter and export.</p>
+    <div class="checkbox-grid">
+      {% for code, name in locale_names.items() %}
+      <label class="checkbox">
+        <input type="checkbox" name="target_locales" value="{{ code }}" {% if code in values.target_locales %}checked{% endif %}>
+        <span>{{ name }} <span class="dim">{{ code }}</span></span>
+      </label>
+      {% endfor %}
+    </div>
+    {{ ui.field_error(errors, 'target_locales') }}
+  </fieldset>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">Create project</button>
+    <a class="btn btn-quiet" href="{{ url_for('projects.index') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

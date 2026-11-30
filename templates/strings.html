@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Strings · {{ project['name'] }} · Lingoforge{% endblock %}
+{% block breadcrumb %}
+  <a href="{{ url_for('projects.index') }}">projects</a><span class="rule" aria-hidden="true">/</span>
+  <a href="{{ url_for('projects.detail', project_id=project['id']) }}">{{ project['slug'] }}</a><span class="rule" aria-hidden="true">/</span>
+  <span class="crumb-current">strings</span>
+{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div class="page-head-text">
+    <h1 class="page-title">Source strings<span class="cursor" aria-hidden="true">▌</span></h1>
+    <p class="page-sub">{{ project['name'] }}<span class="rule" aria-hidden="true">│</span>{{ total_strings }} message ids<span class="rule" aria-hidden="true">│</span>{{ summary.targets | map(attribute='code') | join(', ') or 'no targets' }}</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-primary" href="{{ url_for('projects.string_new', project_id=project['id']) }}">Add source string</a>
+  </div>
+</header>
+
+<form class="search-bar" method="get" action="{{ url_for('projects.strings', project_id=project['id']) }}" role="search">
+  <label for="q">Filter strings</label>
+  <div class="search-row">
+    <input id="q" name="q" type="search" value="{{ search }}" placeholder="message id or source text" autocomplete="off">
+    <button type="submit" class="btn">Filter</button>
+    {% if search %}<a class="btn btn-quiet" href="{{ url_for('projects.strings', project_id=project['id']) }}">Clear</a>{% endif %}
+  </div>
+</form>
+
+<section class="panel">
+  {% if strings %}
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">message id</th>
+          <th scope="col">source text</th>
+          <th scope="col">context</th>
+          {% for locale in summary.targets %}
+          <th scope="col">{{ locale.name }} <span class="dim">{{ locale.code }}</span></th>
+          {% endfor %}
+          <th scope="col"><span class="visually-hidden">actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for string in strings %}
+        <tr>
+          <td data-label="message id">
+            <a class="mono" href="{{ url_for('projects.string_detail', project_id=project['id'], string_id=string['id']) }}">{{ string['msgid'] }}</a>
+          </td>
+          <td data-label="source text" class="cell-text">{{ string['source_text'] }}</td>
+          <td data-label="context" class="dim">{{ string['context'] or '—' }}</td>
+          {% for locale in summary.targets %}
+          {% set state = matrix.get(string['id'], {}).get(locale.code, 'untranslated') %}
+          <td data-label="{{ locale.code }}">{{ ui.chip(state) }}</td>
+          {% endfor %}
+          <td class="row-actions" data-label="actions">
+            {% if summary.targets %}
+            <a class="btn btn-sm" href="{{ url_for('projects.translate', project_id=project['id'], code=summary.targets[0].code) }}">translate</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% elif search %}
+    <p class="empty">No string matches “{{ search }}”. <a class="btn btn-sm" href="{{ url_for('projects.strings', project_id=project['id']) }}">Clear filter</a></p>
+  {% else %}
+    {{ ui.empty_state('No source strings yet. Add the first message id.', url_for('projects.string_new', project_id=project['id']), 'Add source string') }}
+  {% endif %}
+</section>
+{% endblock %}

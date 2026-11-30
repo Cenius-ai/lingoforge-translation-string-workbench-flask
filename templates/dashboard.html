@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Workbench · Lingoforge Translation String Workbench{% endblock %}
+{% block breadcrumb %}<span class="crumb-current">workbench</span>{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div class="page-head-text">
+    <h1 class="page-title">Workbench<span class="cursor" aria-hidden="true">▌</span></h1>
+    <p class="page-sub">Lingoforge Translation String Workbench<span class="rule" aria-hidden="true">│</span>{{ g.user['org_name'] }}<span class="rule" aria-hidden="true">│</span>signed in as {{ g.user['display_name'] }} <span class="chip chip-neutral">{{ g.user['role'] }}</span></p>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-primary" href="{{ url_for('projects.create') }}">New project</a>
+  </div>
+</header>
+
+<section class="stat-strip" aria-label="Workspace totals">
+  <div class="stat">
+    <span class="stat-label">projects</span>
+    <span class="stat-value">{{ kpis.projects }}</span>
+    <span class="stat-meta">{{ kpis.strings }} source strings</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">target languages</span>
+    <span class="stat-value">{{ kpis.target_locales }}</span>
+    <span class="stat-meta">{{ kpis.cells }} translatable cells</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">coverage</span>
+    <span class="stat-value">{{ kpis.coverage }}<span class="unit">%</span></span>
+    {{ ui.meter(kpis.coverage, 'Workspace translation coverage') }}
+    <span class="stat-meta">{{ kpis.written }} of {{ kpis.cells }} cells written</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">approved</span>
+    <span class="stat-value">{{ kpis.approved }}</span>
+    <span class="stat-meta">{{ kpis.fuzzy }} marked needs review</span>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head">
+      <h2 class="panel-title">Language progress</h2>
+      <span class="panel-meta">one row per project language</span>
+    </div>
+    {% if kpis.target_locales %}
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">project</th>
+            <th scope="col">language</th>
+            <th scope="col" class="meter-col">progress</th>
+            <th scope="col" class="num">done</th>
+            <th scope="col" class="num">approved</th>
+            <th scope="col"><span class="visually-hidden">actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for summary in projects %}
+            {% for locale in summary.targets %}
+            <tr>
+              <td data-label="project"><a href="{{ url_for('projects.detail', project_id=summary.project['id']) }}">{{ summary.project['name'] }}</a></td>
+              <td data-label="language">{{ locale.name }} <span class="dim">{{ locale.code }}</span></td>
+              <td class="meter-col" data-label="progress">{{ ui.meter(locale.percent, summary.project['name'] ~ ' ' ~ locale.name ~ ' progress') }}</td>
+              <td class="num" data-label="done">{{ locale.percent }}%</td>
+              <td class="num" data-label="approved">{{ locale.approved }}</td>
+              <td class="row-actions" data-label="actions"><a class="btn btn-sm" href="{{ url_for('projects.translate', project_id=summary.project['id'], code=locale.code) }}">open</a></td>
+            </tr>
+            {% endfor %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      {{ ui.empty_state('No target languages yet. Create a project to start a catalogue.', url_for('projects.create'), 'New project') }}
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2 class="panel-title">Recent activity</h2>
+      <span class="panel-meta">last {{ activity | length }} events</span>
+    </div>
+    <ul class="feed">
+      {% for event in activity %}
+      <li class="feed-item">
+        <span class="chip chip-neutral">{{ event['action'] }}</span>
+        <span class="feed-detail">{{ event['detail'] }}</span>
+        <span class="feed-who">{{ event['display_name'] or event['username'] or 'system' }}{% if event['project_name'] %}<span class="dim"> · {{ event['project_name'] }}</span>{% endif %}</span>
+        <time class="feed-time" datetime="{{ event['created_at'] }}">{{ event['created_at'] | human_time }}</time>
+      </li>
+      {% else %}
+      <li class="empty">No activity recorded yet — translate a string and it shows up here.</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2 class="panel-title">Projects</h2>
+    <span class="panel-meta">{{ projects | length }} in {{ g.user['org_name'] }}</span>
+  </div>
+  {% if projects %}
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">project</th>
+          <th scope="col">source</th>
+          <th scope="col">languages</th>
+          <th scope="col" class="num">strings</th>
+          <th scope="col" class="meter-col">coverage</th>
+          <th scope="col" class="num">approved</th>
+          <th scope="col">actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for summary in projects %}
+        <tr>
+          <td data-label="project">
+            <a href="{{ url_for('projects.detail', project_id=summary.project['id']) }}">{{ summary.project['name'] }}</a>
+            <span class="dim mono">{{ summary.project['slug'] }}</span>
+          </td>
+          <td data-label="source">{{ summary.project['source_locale'] }}</td>
+          <td data-label="languages">{{ summary.targets | map(attribute='code') | join(', ') or '—' }}</td>
+          <td class="num" data-label="strings">{{ summary.strings }}</td>
+          <td class="meter-col" data-label="coverage">
+            {{ ui.meter(summary.percent, summary.project['name'] ~ ' coverage') }}
+            <span class="meter-value">{{ summary.percent }}%</span>
+          </td>
+          <td class="num" data-label="approved">{{ summary.approved }}</td>
+          <td class="row-actions" data-label="actions">
+            <a class="btn btn-sm" href="{{ url_for('projects.detail', project_id=summary.project['id']) }}">open</a>
+            {% if summary.targets %}
+            <a class="btn btn-sm" href="{{ url_for('projects.translate', project_id=summary.project['id'], code=summary.targets[0].code) }}">translate</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ ui.empty_state('No projects yet. Create one to start a catalogue.', url_for('projects.create'), 'New project') }}
+  {% endif %}
+</section>
+{% endblock %}

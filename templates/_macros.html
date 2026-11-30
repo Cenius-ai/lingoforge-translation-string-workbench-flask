@@ -1,0 +1,15 @@
+{% macro meter(percent, label) -%}
+<progress class="meter" max="100" value="{{ percent }}" aria-label="{{ label }}">{{ percent }}%</progress>
+{%- endmacro %}
+
+{% macro chip(state) -%}
+<span class="chip chip-{{ state }}">{{ STATE_LABELS.get(state, state) }}</span>
+{%- endmacro %}
+
+{% macro field_error(errors, name) -%}
+{% if errors.get(name) %}<p class="field-error" role="alert">{{ errors[name] }}</p>{% endif %}
+{%- endmacro %}
+
+{% macro empty_state(message, href, action) -%}
+<p class="empty">{{ message }}{% if href %} <a class="btn btn-primary btn-sm" href="{{ href }}">{{ action }}</a>{% endif %}</p>
+{%- endmacro %}

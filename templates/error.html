@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} {{ title }} · Lingoforge{% endblock %}
+{% block breadcrumb %}<span class="crumb-current">{{ code }}</span>{% endblock %}
+
+{% block content %}
+<section class="error-page">
+  <p class="kicker">error<span class="rule" aria-hidden="true">│</span>{{ code }}</p>
+  <h1 class="page-title">{{ title }}<span class="cursor" aria-hidden="true">▌</span></h1>
+  <p class="page-sub">{{ message }}</p>
+  <div class="form-actions">
+    <a class="btn btn-primary" href="{{ url_for('views.dashboard') }}">Back to the workbench</a>
+    <a class="btn btn-quiet" href="{{ url_for('projects.index') }}">Projects</a>
+  </div>
+</section>
+{% endblock %}

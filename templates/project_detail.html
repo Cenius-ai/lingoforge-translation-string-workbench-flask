@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}{{ project['name'] }} · Lingoforge{% endblock %}
+{% block breadcrumb %}
+  <a href="{{ url_for('projects.index') }}">projects</a><span class="rule" aria-hidden="true">/</span><span class="crumb-current">{{ project['slug'] }}</span>
+{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div class="page-head-text">
+    <p class="kicker">project<span class="rule" aria-hidden="true">│</span>{{ project['source_locale'] }} → {{ summary.targets | map(attribute='code') | join(', ') or 'no targets' }}</p>
+    <h1 class="page-title">{{ project['name'] }}<span class="cursor" aria-hidden="true">▌</span></h1>
+    <p class="page-sub">{{ project['description'] or 'No description yet.' }}</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-primary" href="{{ url_for('projects.string_new', project_id=project['id']) }}">Add source string</a>
+    <a class="btn btn-quiet" href="{{ url_for('projects.strings', project_id=project['id']) }}">All strings</a>
+  </div>
+</header>
+
+<section class="stat-strip" aria-label="Project totals">
+  <div class="stat">
+    <span class="stat-label">source strings</span>
+    <span class="stat-value">{{ summary.strings }}</span>
+    <span class="stat-meta">{{ project['source_locale'] }} catalogue</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">languages</span>
+    <span class="stat-value">{{ summary.languages }}</span>
+    <span class="stat-meta">{{ summary.cells }} translatable cells</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">coverage</span>
+    <span class="stat-value">{{ summary.percent }}<span class="unit">%</span></span>
+    {{ ui.meter(summary.percent, project['name'] ~ ' coverage') }}
+    <span class="stat-meta">{{ summary.written }} of {{ summary.cells }} written</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">approved</span>
+    <span class="stat-value">{{ summary.approved }}</span>
+    <span class="stat-meta">{{ summary.fuzzy }} need review</span>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2 class="panel-title">Languages</h2>
+    <span class="panel-meta">open a workbench or take a catalogue</span>
+  </div>
+  {% if summary.targets %}
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">language</th>
+          <th scope="col">code</th>
+          <th scope="col" class="meter-col">progress</th>
+          <th scope="col" class="num">done</th>
+          <th scope="col" class="num">approved</th>
+          <th scope="col" class="num">review</th>
+          <th scope="col" class="num">open</th>
+          <th scope="col">actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for locale in summary.locales if not locale.is_source %}
+        <tr>
+          <td data-label="language">{{ locale.name }}</td>
+          <td data-label="code"><span class="mono">{{ locale.code }}</span></td>
+          <td class="meter-col" data-label="progress">{{ ui.meter(locale.percent, locale.name ~ ' progress') }}</td>
+          <td class="num" data-label="done">{{ locale.percent }}%</td>
+          <td class="num" data-label="approved">{{ locale.approved }}</td>
+          <td class="num" data-label="review">{{ locale.fuzzy }}</td>
+          <td class="num" data-label="open">{{ locale.open }}</td>
+          <td class="row-actions" data-label="actions">
+            <a class="btn btn-sm btn-accent" href="{{ url_for('projects.translate', project_id=project['id'], code=locale.code) }}">workbench</a>
+            <a class="btn btn-sm" href="{{ url_for('exports.export_po', project_id=project['id'], code=locale.code) }}">.po</a>
+            <a class="btn btn-sm" href="{{ url_for('exports.export_json', project_id=project['id'], code=locale.code) }}">.json</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="empty">This project has no target languages. Create a new project with at least one target.</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2 class="panel-title">Source strings</h2>
+    <span class="panel-meta">{{ strings | length }} of {{ total_strings }} shown</span>
+  </div>
+  {% if strings %}
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">message id</th>
+          <th scope="col">source text</th>
+          {% for locale in summary.targets %}
+          <th scope="col">{{ locale.code }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for string in strings %}
+        <tr>
+          <td data-label="message id">
+            <a class="mono" href="{{ url_for('projects.string_detail', project_id=project['id'], string_id=string['id']) }}">{{ string['msgid'] }}</a>
+          </td>
+          <td data-label="source text" class="cell-text">{{ string['source_text'] }}</td>
+          {% for locale in summary.targets %}
+          {% set state = matrix.get(string['id'], {}).get(locale.code, 'untranslated') %}
+          <td data-label="{{ locale.code }}">{{ ui.chip(state) }}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="panel-foot"><a class="btn btn-sm" href="{{ url_for('projects.strings', project_id=project['id']) }}">Open the full string list</a></p>
+  {% else %}
+    {{ ui.empty_state('This catalogue has no source strings yet.', url_for('projects.string_new', project_id=project['id']), 'Add source string') }}
+  {% endif %}
+</section>
+{% endblock %}
