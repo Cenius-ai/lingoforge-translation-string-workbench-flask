@@ -1,0 +1,11 @@
+.env
+instance/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+lingoforge.db
+lingoforge.db-wal
+lingoforge.db-shm
+.DS_Store
