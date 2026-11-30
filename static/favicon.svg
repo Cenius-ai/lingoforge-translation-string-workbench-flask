@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Lingoforge">
+  <rect width="32" height="32" rx="5" fill="#13212d"/>
+  <path d="M9 10.5l5.5 5.5L9 21.5" stroke="#0074ca" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="18" y="19" width="7" height="2.4" rx="1.2" fill="#f5fbff"/>
+  <rect x="18" y="10.5" width="7" height="2.4" rx="1.2" fill="#0074ca"/>
+</svg>
