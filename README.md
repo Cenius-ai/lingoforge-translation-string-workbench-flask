@@ -33,7 +33,7 @@ See [`INSTALL.md`](INSTALL.md) for full setup and usage instructions.
 
 ## Architecture
 
-No external services required: the entire monitoring dashboard runs from this Flask repo (74 files). Top-level layout: `instance/`, `lingoforge/`, `static/`, `templates/`, `tests/`. Run `./install.sh` once to install packages and populate demo data — the app is ready to use immediately after. Step-by-step setup guide: [`INSTALL.md`](INSTALL.md).
+No external services required: the entire monitoring dashboard runs from this Flask repo (61 files). Top-level layout: `instance/`, `lingoforge/`, `static/`, `templates/`, `tests/`. Run `./install.sh` once to install packages and populate demo data — the app is ready to use immediately after. Step-by-step setup guide: [`INSTALL.md`](INSTALL.md).
 
 ## Usage guide
 
